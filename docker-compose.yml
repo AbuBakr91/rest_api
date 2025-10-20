@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rest_api_php
+    volumes:
+      - ./:/var/www/html
+    ports:
+      - "8082:80"
+    depends_on:
+      - mysql
+      - elasticsearch
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=rest_api
+      - DB_USER=rest_api_user
+      - DB_PASSWORD=rest_api_pass
+      - ELASTICSEARCH_HOST=elasticsearch
+      - ELASTICSEARCH_PORT=9200
+    networks:
+      - rest_api_network
+
+  mysql:
+    image: mysql:8.0
+    container_name: rest_api_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: rest_api
+      MYSQL_USER: test_user
+      MYSQL_PASSWORD: test_pass
+    ports:
+      - "3309:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - rest_api_network
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.0
+    container_name: rest_api_elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - rest_api_network
+
+volumes:
+  mysql_data:
+  elasticsearch_data:
+
+networks:
+  rest_api_network:
+    driver: bridge
